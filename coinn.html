@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Coin Flip</title>
+<style>
+  * {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  body {
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    background: #0f0c29;
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    color: #ffffff;
+    overflow: hidden;
+    touch-action: manipulation;
+    user-select: none;
+    -webkit-user-select: none;
+    position: relative;
+  }
+
+  /* Animated background orbs */
+  .orb {
+    position: absolute;
+    border-radius: 50%;
+    filter: blur(90px);
+    opacity: 0.4;
+    z-index: -1;
+  }
+
+  .orb-1 {
+    width: 400px;
+    height: 400px;
+    background: #4a00e0;
+    top: -120px;
+    left: -120px;
+    animation: float 10s infinite ease-in-out;
+  }
+
+  .orb-2 {
+    width: 350px;
+    height: 350px;
+    background: #8e2de2;
+    bottom: -80px;
+    right: -80px;
+    animation: float 12s infinite ease-in-out reverse;
+  }
+
+  .orb-3 {
+    width: 280px;
+    height: 280px;
+    background: #1a6dff;
+    top: 50%;
+    left: 55%;
+    animation: float 9s infinite ease-in-out;
+    animation-delay: -2s;
+  }
+
+  @keyframes float {
+    0%, 100% { transform: translate(0, 0) scale(1); }
+    50% { transform: translate(25px, -35px) scale(1.08); }
+  }
+
+  h1 {
+    font-size: 2.2rem;
+    letter-spacing: 4px;
+    margin-bottom: 50px;
+    text-transform: uppercase;
+    text-shadow: 0 0 20px rgba(255, 255, 255, 0.15), 0 0 40px rgba(138, 43, 226, 0.3);
+  }
+
+  .coin-wrapper {
+    width: min(60vw, 220px);
+    height: min(60vw, 220px);
+    perspective: 1000px;
+    cursor: pointer;
+    margin-bottom: 50px;
+    transition: transform 0.1s ease;
+  }
+
+  .coin-wrapper:active {
+    transform: scale(0.96);
+  }
+
+  .coin {
+    width: 100%;
+    height: 100%;
+    position: relative;
+    transform-style: preserve-3d;
+    border-radius: 50%;
+  }
+
+  .face {
+    position: absolute;
+    width: 100%;
+    height: 100%;
+    border-radius: 50%;
+    backface-visibility: hidden;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    font-size: 4rem;
+    font-weight: 800;
+    border: 10px solid #d4af37;
+    box-shadow:
+      inset 0 0 30px rgba(0, 0, 0, 0.4),
+      0 15px 35px rgba(0, 0, 0, 0.6);
+    text-shadow: 0 2px 4px rgba(0,0,0,0.2);
+  }
+
+  .heads {
+    background: radial-gradient(circle at 35% 35%, #ffe55c, #d4af37, #8a6e16);
+    color: #5e4b00;
+    transform: rotateY(0deg);
+  }
+
+  .tails {
+    background: radial-gradient(circle at 35% 35%, #e8e8e8, #b0b0b0, #707070);
+    color: #333333;
+    transform: rotateY(180deg);
+    border-color: #c0c0c0;
+  }
+
+  .face::after {
+    content: '';
+    position: absolute;
+    top: 12%;
+    left: 12%;
+    right: 12%;
+    bottom: 12%;
+    border: 2px dashed rgba(0, 0, 0, 0.12);
+    border-radius: 50%;
+    pointer-events: none;
+  }
+
+  .result {
+    font-size: 1.6rem;
+    font-weight: 600;
+    min-height: 2rem;
+    text-shadow: 0 2px 8px rgba(0, 0, 0, 0.4);
+    transition: color 0.3s ease;
+  }
+</style>
+</head>
+<body>
+
+  <div class="orb orb-1"></div>
+  <div class="orb orb-2"></div>
+  <div class="orb orb-3"></div>
+
+  <h1>Flip It</h1>
+
+  <div class="coin-wrapper" id="coinArea">
+    <div class="coin" id="coin">
+      <div class="face heads">H</div>
+      <div class="face tails">T</div>
+    </div>
+  </div>
+
+  <div class="result" id="result">Tap the coin</div>
+
+<script>
+  const coinArea = document.getElementById('coinArea');
+  const coin = document.getElementById('coin');
+  const resultText = document.getElementById('result');
+
+  let currentRotation = 0;
+  let isFlipping = false;
+  let clickTimer = null;
+
+  function flipTo(outcome) {
+    if (isFlipping) return;
+    isFlipping = true;
+
+    const baseSpins = 720;
+    let targetRotation;
+
+    if (outcome === 'heads') {
+      let target = Math.ceil((currentRotation + baseSpins) / 360) * 360;
+      if (target - currentRotation < baseSpins) target += 360;
+      targetRotation = target;
+    } else {
+      let target = Math.ceil((currentRotation + baseSpins - 180) / 360) * 360 + 180;
+      if (target - currentRotation < baseSpins) target += 360;
+      targetRotation = target;
+    }
+
+    const duration = 900;
+
+    coin.style.transition = `transform ${duration}ms cubic-bezier(0.25, 1, 0.5, 1)`;
+    coin.style.transform = `rotateY(${targetRotation}deg)`;
+
+    resultText.textContent = "Flipping...";
+    resultText.style.color = "#ffffff";
+
+    setTimeout(() => {
+      isFlipping = false;
+      currentRotation = targetRotation;
+
+      if (outcome === 'heads') {
+        resultText.textContent = "It's HEADS!";
+        resultText.style.color = "#ffd700";
+      } else {
+        resultText.textContent = "It's TAILS!";
+        resultText.style.color = "#c0c0c0";
+      }
+    }, duration);
+  }
+
+  function handleTap() {
+    if (clickTimer) {
+      clearTimeout(clickTimer);
+      clickTimer = null;
+      flipTo('tails');
+    } else {
+      clickTimer = setTimeout(() => {
+        clickTimer = null;
+        flipTo('heads');
+      }, 280);
+    }
+  }
+
+  coinArea.addEventListener('click', handleTap);
+</script>
+
+</body>
+</html>
